@@ -3,207 +3,370 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจัดตารางสอนแทนอัตโนมัติ (ทั่วไป & ติว O-NET 2569)</title>
+    <title>ระบบจัดตารางสอนแทน &amp; ติว O-NET</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Sarabun -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- html2canvas & JSZip -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
-        body { font-family: 'Sarabun', sans-serif; }
-        input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; filter: invert(0.6) sepia(0.5) saturate(5) hue-rotate(200deg); }
-        .action-button { @apply inline-flex items-center justify-center px-5 py-2.5 text-base font-medium text-center text-white rounded-lg shadow-md transition duration-150 ease-in-out focus:ring-4 focus:outline-none w-full sm:w-auto; }
-        .tab-button { @apply px-4 py-2 text-base md:text-lg font-medium border-b-2 border-transparent hover:border-indigo-500 hover:text-indigo-600 focus:outline-none transition duration-150 ease-in-out whitespace-nowrap; }
-        .tab-button.active { @apply border-indigo-500 text-indigo-600; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #333; color: #fff; padding: 10px 20px; border-radius: 8px; opacity: 0; transition: opacity 0.4s ease-in-out; z-index: 1000; text-align: center; pointer-events: none; max-width: 90%; }
-        #toast.show { opacity: 1; }
-        /* Custom Checkbox Style for Teachers */
-        .teacher-checkbox-input:checked + label {
-            background-color: #e0e7ff;
-            border-color: #6366f1;
-            box-shadow: 0 0 0 1px #6366f1;
+        body {
+            font-family: 'Sarabun', sans-serif;
         }
-        .teacher-checkbox-input:checked + label .custom-check-box {
-            background-color: #6366f1;
-            border-color: #6366f1;
+        /* สไตล์ไอคอนปฏิทิน */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            filter: invert(0.35) sepia(0.8) saturate(4) hue-rotate(210deg);
         }
-        .teacher-checkbox-input:checked + label .custom-check-icon {
+        /* แถบแจ้งเตือน Toast */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background-color: #1e293b;
+            color: #ffffff;
+            padding: 12px 22px;
+            border-radius: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 1000;
+            max-width: 92%;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            font-weight: 500;
+        }
+        #toast.show {
             opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* สไตล์แท็บ */
+        .tab-button {
+            padding: 0.7rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.15s ease;
+            position: relative;
+            cursor: pointer;
+            background: transparent;
+        }
+        .tab-button:hover {
+            color: #4f46e5;
+            border-bottom-color: #c7d2fe;
+        }
+        .tab-button.active {
+            color: #4338ca;
+            border-bottom-color: #4f46e5;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* กล่องติ๊กเลือกครูไม่อยู่ (แสดงกล่องหน้าชื่อเสมอ) */
+        .teacher-item-card {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            background-color: #ffffff;
+            transition: all 0.15s ease;
+        }
+        .teacher-item-card:hover {
+            border-color: #a5b4fc;
+            background-color: #f8fafc;
+        }
+        .teacher-item-card.selected {
+            border-color: #6366f1;
+            background-color: #eef2ff;
+            box-shadow: 0 2px 6px rgba(99, 102, 241, 0.12);
+        }
+        .teacher-checkbox-label {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            user-select: none;
+            width: 100%;
+        }
+        .teacher-checkbox-input {
+            width: 1.15rem;
+            height: 1.15rem;
+            flex-shrink: 0;
+            accent-color: #4f46e5;
+            cursor: pointer;
+            margin: 0;
+        }
+        /* จุดกะพริบแจ้งเตือนที่แท็บปรับแก้ */
+        @keyframes pulseAlert {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+            50% {
+                transform: scale(1.18);
+                opacity: 0.85;
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+            }
+        }
+        .alert-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background-color: #ef4444;
+            animation: pulseAlert 1.25s infinite;
+            flex-shrink: 0;
+        }
+        /* ซ่อน scrollbar แนวนอนเล็กน้อยแต่ยังเลื่อนได้สะดวก */
+        .tabs-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .tabs-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
         }
     </style>
 </head>
-<body class="bg-slate-100">
+<body class="bg-slate-100 text-slate-800">
 
-    <div class="min-h-screen p-3 md:p-8">
-        <div class="max-w-6xl mx-auto bg-white p-5 md:p-8 rounded-2xl shadow-lg border-t-4 border-indigo-600">
-            <h1 class="text-2xl md:text-3xl font-bold text-center text-indigo-800 mb-2">
-                ระบบจัดตารางสอนแทนอัตโนมัติ
-            </h1>
-            <p class="text-center text-slate-500 mb-6 text-sm md:text-base">
-                รองรับทั้งกรณีครูไม่อยู่ (ลากิจ / ลาป่วย / ไปราชการ / อบรม) และช่วงติว O-NET ปีการศึกษา 2569
-            </p>
+    <div class="min-h-screen p-3 sm:p-5 md:p-8">
+        <!-- Main Container -->
+        <div class="max-w-6xl mx-auto bg-white p-4 sm:p-6 md:p-8 rounded-2xl shadow-lg border border-slate-200">
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <h1 class="text-2xl sm:text-3xl font-bold text-indigo-800">
+                    <i class="fas fa-chalkboard-teacher mr-2 text-indigo-600"></i>ระบบจัดตารางสอนแทน &amp; ติว O-NET
+                </h1>
+                <p class="text-sm sm:text-base text-slate-500 mt-1">
+                    โรงเรียนบ้านโคกเมือง • รองรับกรณีครูไม่อยู่ (ลากิจ / ป่วย / ไปราชการ / อบรม) และตารางติว O-NET ปีการศึกษา 2569
+                </p>
+            </div>
 
-            <!-- Input Section -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 bg-slate-50 p-5 md:p-6 rounded-xl border border-slate-200">
-                <!-- Date Selection & O-NET Detection -->
-                <div class="md:col-span-1 border-b md:border-b-0 md:border-r border-slate-300 pb-6 md:pb-0 md:pr-6 flex flex-col justify-between">
+            <!-- Control Panel: Date + Absent Teacher Selector -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                <!-- Left Column: Date Picker & O-NET Status -->
+                <div class="lg:col-span-4 flex flex-col justify-between">
                     <div>
-                        <label for="date-picker" class="block text-lg font-semibold text-slate-700 mb-3 text-center md:text-left">
-                            <i class="far fa-calendar-alt text-indigo-600 mr-2"></i> วันที่ต้องการจัดสอนแทน
+                        <label for="date-picker" class="block text-base font-bold text-slate-700 mb-2">
+                            <i class="fas fa-calendar-day text-indigo-600 mr-1.5"></i> เลือกวันที่
                         </label>
-                        <input type="date" id="date-picker" class="w-full p-3 border border-slate-300 rounded-lg text-lg text-center shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white">
-                        <p id="day-display" class="mt-3 text-base font-medium text-indigo-700 bg-indigo-50 py-2 px-4 rounded-lg text-center"></p>
+                        <input
+                            type="date"
+                            id="date-picker"
+                            class="w-full p-3 border border-slate-300 rounded-xl text-base font-medium bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        >
+                        <div id="day-display" class="mt-2.5 text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-2 rounded-xl text-center">
+                            <!-- แสดงวันและวันที่ พ.ศ. -->
+                        </div>
+                        <!-- O-NET Status Box -->
+                        <div id="onet-status-box" class="hidden"></div>
                     </div>
-
-                    <!-- O-NET Status Banner -->
-                    <div id="onet-status-box" class="mt-4 p-3.5 rounded-xl border text-sm hidden"></div>
                 </div>
 
-                <!-- Teacher Selection -->
-                <div class="md:col-span-2">
-                    <div class="flex justify-between items-end mb-3 gap-2">
-                        <label class="block text-lg font-semibold text-slate-700">
-                            <i class="fas fa-user-minus text-red-500 mr-2"></i> เลือกครูที่ไม่อยู่ (เพิ่มเติม)
+                <!-- Right Column: Teacher Selection -->
+                <div class="lg:col-span-8">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <label class="text-base font-bold text-slate-700">
+                            <i class="fas fa-user-minus text-rose-500 mr-1.5"></i> เลือกครูที่ไม่อยู่ (ลากิจ / ป่วย / ไปราชการ / อบรม)
                         </label>
-                        <button id="clear-selection-btn" class="text-sm text-red-600 hover:text-red-800 underline focus:outline-none flex-shrink-0">ล้างการเลือก</button>
+                        <button type="button" id="clear-selection-btn" class="text-sm font-semibold text-rose-600 hover:text-rose-700 hover:underline px-2 py-1 rounded-lg">
+                            <i class="fas fa-times-circle mr-1"></i>ล้างการเลือก
+                        </button>
                     </div>
-                    <p class="text-xs text-slate-500 mb-2">
-                        * หากเป็นวันที่มีตารางติว O-NET ระบบจะจัดสอนแทนครูผู้ติวให้อัตโนมัติ และสามารถติ๊กครูที่ไม่อยู่เพิ่มเติมพร้อมกันได้
-                    </p>
-                    <div id="absent-teachers-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-64 overflow-y-auto p-2 border border-slate-200 rounded-lg bg-white shadow-inner">
-                        <!-- Checkboxes will be injected here via JS -->
+                    <div id="teacher-checkbox-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto p-3 bg-white rounded-xl border border-slate-200">
+                        <!-- รายชื่อครูพร้อมกล่องติ๊กหน้าชื่อจะถูกสร้างที่นี่ -->
                     </div>
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex flex-wrap justify-center gap-3 mb-6">
-                <button id="generate-btn" class="action-button bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-300 !w-full sm:!w-auto px-8 py-3 text-lg shadow-lg">
+            <div class="flex flex-wrap justify-center items-center gap-3 mb-7">
+                <button type="button" id="generate-btn" class="inline-flex items-center justify-center px-6 py-3 text-base font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition active:scale-95">
                     <i class="fas fa-magic mr-2"></i> จัดตารางสอนแทน
                 </button>
-                <button id="export-current-tab-btn" class="action-button bg-teal-600 hover:bg-teal-700 focus:ring-teal-300">
-                    <i class="fas fa-file-image mr-2"></i> Export หน้านี้ (JPG)
+                <button type="button" id="export-page-btn" class="inline-flex items-center justify-center px-5 py-3 text-base font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition active:scale-95">
+                    <i class="fas fa-image mr-2"></i> Export หน้านี้ (JPG)
                 </button>
-                <button id="share-current-tab-btn" class="action-button bg-blue-600 hover:bg-blue-700 focus:ring-blue-300">
-                    <i class="fas fa-share-alt mr-2"></i> แชร์เฉพาะหน้านี้
+                <button type="button" id="share-page-btn" class="inline-flex items-center justify-center px-5 py-3 text-base font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition active:scale-95">
+                    <i class="fas fa-share-alt mr-2"></i> แชร์หน้านี้
                 </button>
-                <button id="export-all-teachers-zip-btn" class="action-button bg-red-600 hover:bg-red-700 focus:ring-red-300 hidden">
+                <button type="button" id="export-all-teachers-zip-btn" class="hidden inline-flex items-center justify-center px-5 py-3 text-base font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md transition active:scale-95">
                     <i class="fas fa-file-archive mr-2"></i> Export ครูทั้งหมด (ZIP)
+                </button>
+                <button type="button" id="export-all-students-zip-btn" class="hidden inline-flex items-center justify-center px-5 py-3 text-base font-semibold text-white bg-cyan-600 hover:bg-cyan-700 rounded-xl shadow-md transition active:scale-95">
+                    <i class="fas fa-file-archive mr-2"></i> Export ตารางเรียน (ZIP)
                 </button>
             </div>
 
             <hr class="my-6 border-slate-200" />
 
-            <!-- Tabs -->
-            <div id="results-area">
-                <div class="mb-4 border-b border-gray-200 overflow-x-auto">
-                    <nav class="-mb-px flex space-x-5 min-w-max pb-2 px-2" aria-label="Tabs">
-                        <button class="tab-button active" data-tab="substitute-summary-schedule"><i class="fas fa-list-check mr-2"></i> สรุปการสอนแทน</button>
-                        <button class="tab-button" data-tab="teacher-schedule"><i class="fas fa-chalkboard-teacher mr-2"></i> ตาราง(เฉพาะครูที่สอนแทน)</button>
-                        <button class="tab-button flex items-center" data-tab="edit-schedule">
-                            <i class="fas fa-edit mr-2"></i> ปรับแก้การสอนแทน
-                            <span id="edit-alert-dot" class="hidden relative h-3 w-3 ml-2">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
-                            </span>
-                        </button>
-                        <button class="tab-button" data-tab="student-schedule"><i class="fas fa-user-graduate mr-2"></i> ตาราง(เฉพาะนักเรียน)</button>
-                        <button class="tab-button" data-tab="teacher-detail-schedule"><i class="fas fa-user-shield mr-2"></i> ดูตารางรายบุคคล</button>
-                        <button class="tab-button" data-tab="student-detail-schedule"><i class="fas fa-school mr-2"></i> ดูตารางรายชั้น</button>
-                        <button class="tab-button" data-tab="summary"><i class="fas fa-chart-bar mr-2"></i> สรุปชั่วโมงสอน O-NET</button>
-                        <button class="tab-button" data-tab="onet-overview"><i class="fas fa-calendar-alt mr-2"></i> ภาพรวมตารางติว O-NET</button>
-                    </nav>
-                </div>
+            <!-- Navigation Tabs -->
+            <div class="mb-5 border-b border-slate-200 overflow-x-auto tabs-scroll">
+                <nav class="flex space-x-2 min-w-max pb-1" aria-label="Tabs">
+                    <button type="button" class="tab-button active" data-tab="substitute-summary-schedule">
+                        <i class="fas fa-list-ul"></i> สรุปการสอนแทน
+                    </button>
+                    <button type="button" class="tab-button" data-tab="teacher-schedule">
+                        <i class="fas fa-chalkboard"></i> ตาราง(แยกตามครูที่ไม่อยู่/ติว)
+                    </button>
+                    <button type="button" class="tab-button" data-tab="edit-schedule" id="tab-edit-btn">
+                        <i class="fas fa-edit"></i> ปรับแก้การสอนแทน
+                        <span id="edit-alert-dot" class="alert-dot hidden" title="มีรายการที่ต้องตรวจสอบหรือระบุผู้ดูแล"></span>
+                    </button>
+                    <button type="button" class="tab-button" data-tab="student-schedule">
+                        <i class="fas fa-user-graduate"></i> ตาราง(เฉพาะนักเรียน)
+                    </button>
+                    <button type="button" class="tab-button" data-tab="teacher-detail-schedule">
+                        <i class="fas fa-user-shield"></i> ดูตารางรายบุคคล
+                    </button>
+                    <button type="button" class="tab-button" data-tab="student-detail-schedule">
+                        <i class="fas fa-school"></i> ดูตารางรายชั้น
+                    </button>
+                    <button type="button" class="tab-button" data-tab="onet-overview">
+                        <i class="fas fa-calendar-alt"></i> ภาพรวมตารางติว O-NET
+                    </button>
+                    <button type="button" class="tab-button" data-tab="onet-summary">
+                        <i class="fas fa-chart-bar"></i> สรุปชั่วโมงสอน O-NET
+                    </button>
+                </nav>
+            </div>
 
-                <!-- Tab Contents -->
-                <div id="substitute-summary-schedule-content" class="tab-content active space-y-6 bg-white p-2">
-                    <h3 id="substitute-summary-schedule-header" class="text-2xl font-bold text-center text-indigo-700 mb-4"></h3>
-                    <div id="onet-day-banner-summary" class="hidden"></div>
-                    <div id="homeroom-sub-section" class="hidden"></div>
+            <!-- Tab Content Area -->
+            <div id="results-area">
+
+                <!-- 1. สรุปการสอนแทน (สะอาดตา เหมาะสำหรับ Export ภาพ) -->
+                <div id="substitute-summary-schedule-content" class="tab-content active bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="substitute-summary-schedule-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-5"></h3>
+                    <!-- แบนเนอร์ O-NET (แสดงเมื่อเปิดโหมด O-NET) -->
+                    <div id="onet-daily-banner" class="hidden mb-5"></div>
+                    <!-- กล่องจัดครูประจำชั้นแทน (แสดงเฉพาะตัวหนังสือ ไม่มี Dropdown) -->
+                    <div id="homeroom-summary-section" class="hidden mb-5"></div>
+                    <!-- รายการสอนแทนแยกตามผู้สอนแทน -->
                     <div id="substitute-summary-schedule-details" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                    <p id="substitute-summary-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8">
-                        กรุณาเลือกวันที่ (วันติว O-NET หรือวันเรียนปกติพร้อมระบุครูที่ไม่อยู่) แล้วกดปุ่ม "จัดตารางสอนแทน"
+                    <p id="substitute-summary-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-10">
+                        กรุณาเลือกวันที่และครูที่ไม่อยู่ แล้วกดปุ่ม "จัดตารางสอนแทน"
                     </p>
                 </div>
 
-                <div id="teacher-schedule-content" class="tab-content space-y-6 bg-white p-2">
-                    <h3 id="teacher-schedule-header" class="text-2xl font-bold text-center text-indigo-700 mb-6"></h3>
+                <!-- 2. แยกตามครูที่ไม่อยู่ / ติดติว O-NET -->
+                <div id="teacher-schedule-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="teacher-schedule-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-5"></h3>
                     <div id="teacher-schedule-details" class="space-y-4"></div>
-                    <p id="teacher-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8">กรุณากด "จัดตารางสอนแทน" ก่อน</p>
+                    <p id="teacher-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-10">
+                        ยังไม่มีข้อมูลตารางสอนแทน
+                    </p>
                 </div>
 
-                <div id="edit-schedule-content" class="tab-content space-y-6 bg-white p-2">
-                    <h3 id="edit-schedule-header" class="text-2xl font-bold text-center text-indigo-700 mb-6"></h3>
+                <!-- 3. ปรับแก้การสอนแทน (แยกต่างหาก ไม่ปนกับหน้า Export) -->
+                <div id="edit-schedule-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="edit-schedule-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-5"></h3>
                     <div id="edit-schedule-details" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                    <p id="edit-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8">กรุณากด "จัดตารางสอนแทน" ก่อน</p>
+                    <p id="edit-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-10">
+                        กรุณากด "จัดตารางสอนแทน" ก่อนเพื่อปรับแก้ข้อมูล
+                    </p>
                 </div>
 
-                <div id="student-schedule-content" class="tab-content space-y-6 bg-white p-2">
-                    <h3 id="student-schedule-header" class="text-2xl font-bold text-center text-indigo-700 mb-6"></h3>
-                    <div id="student-schedule-details" class="space-y-4"></div>
-                    <p id="student-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8">กรุณากด "จัดตารางสอนแทน" ก่อน</p>
+                <!-- 4. ตารางเรียน (เฉพาะนักเรียนที่มีคาบสอนแทน) -->
+                <div id="student-schedule-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="student-schedule-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-5"></h3>
+                    <div id="student-schedule-details" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <p id="student-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-10">
+                        ยังไม่มีข้อมูลตารางเรียนที่มีการสอนแทน
+                    </p>
                 </div>
 
-                <div id="teacher-detail-schedule-content" class="tab-content space-y-5 bg-white p-2">
-                    <h3 id="teacher-detail-title" class="text-2xl font-bold text-center text-indigo-700 mb-2">ตารางสอนรายบุคคล</h3>
-                    <div class="flex flex-col sm:flex-row justify-center items-center gap-3 mb-2">
-                        <select id="teacher-detail-select" class="w-full max-w-xs p-3 border border-slate-300 rounded-lg text-base text-center shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">-- เลือกชื่อครู --</option>
+                <!-- 5. ดูตารางสอนรายบุคคล -->
+                <div id="teacher-detail-schedule-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="teacher-detail-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-4">
+                        ตารางสอนรายบุคคล
+                    </h3>
+                    <div class="flex flex-wrap justify-center items-center gap-3 mb-5">
+                        <select id="teacher-detail-select" class="p-2.5 border border-slate-300 rounded-xl text-base font-medium bg-white shadow-sm focus:ring-2 focus:ring-indigo-500">
+                            <option value="">-- กรุณาเลือกครู --</option>
                         </select>
-                        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-1">
-                            <button id="teacher-mode-daily" class="px-3 py-1.5 text-sm font-medium rounded-md bg-white text-indigo-700 shadow-sm">รายวัน (วันที่เลือก)</button>
-                            <button id="teacher-mode-onet" class="px-3 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-indigo-700">ตลอดช่วงติว O-NET</button>
+                        <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+                            <button type="button" id="teacher-mode-daily" class="px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-indigo-600 text-white shadow-sm">
+                                รายวัน (วันที่เลือก)
+                            </button>
+                            <button type="button" id="teacher-mode-onet" class="px-3.5 py-1.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-indigo-700">
+                                ตลอดช่วงติว O-NET
+                            </button>
                         </div>
                     </div>
-                    <h4 id="teacher-detail-total-hours" class="text-lg font-semibold text-center text-blue-800 hidden"></h4>
+                    <h4 id="teacher-detail-total-hours" class="text-center text-lg font-bold text-indigo-700 mb-4 hidden"></h4>
                     <div id="teacher-detail-schedule-table" class="overflow-x-auto"></div>
-                    <p id="teacher-detail-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8 hidden"></p>
+                    <p id="teacher-detail-schedule-nodata" class="text-center text-slate-500 text-base py-8">
+                        กรุณาเลือกชื่อครูเพื่อดูตารางสอน
+                    </p>
                 </div>
 
-                <div id="student-detail-schedule-content" class="tab-content space-y-5 bg-white p-2">
-                    <h3 id="student-detail-title" class="text-2xl font-bold text-center text-indigo-700 mb-2">ตารางเรียนรายชั้น</h3>
-                    <div class="flex flex-col sm:flex-row justify-center items-center gap-3 mb-2">
-                        <select id="student-detail-select" class="w-full max-w-xs p-3 border border-slate-300 rounded-lg text-base text-center shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">-- เลือกชั้นเรียน --</option>
+                <!-- 6. ดูตารางเรียนรายชั้น -->
+                <div id="student-detail-schedule-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="student-detail-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-4">
+                        ตารางเรียนรายชั้น
+                    </h3>
+                    <div class="flex flex-wrap justify-center items-center gap-3 mb-5">
+                        <select id="student-detail-select" class="p-2.5 border border-slate-300 rounded-xl text-base font-medium bg-white shadow-sm focus:ring-2 focus:ring-indigo-500">
+                            <option value="">-- กรุณาเลือกชั้นเรียน --</option>
                         </select>
-                        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-1">
-                            <button id="student-mode-daily" class="px-3 py-1.5 text-sm font-medium rounded-md bg-white text-indigo-700 shadow-sm">รายวัน (วันที่เลือก)</button>
-                            <button id="student-mode-onet" class="px-3 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-indigo-700">ตลอดช่วงติว O-NET</button>
+                        <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+                            <button type="button" id="student-mode-daily" class="px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-indigo-600 text-white shadow-sm">
+                                รายวัน (วันที่เลือก)
+                            </button>
+                            <button type="button" id="student-mode-onet" class="px-3.5 py-1.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-indigo-700">
+                                ตลอดช่วงติว O-NET
+                            </button>
                         </div>
                     </div>
                     <div id="student-detail-schedule-table" class="overflow-x-auto"></div>
-                    <p id="student-detail-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8 hidden"></p>
-                </div>
-
-                <div id="summary-content" class="tab-content space-y-6 bg-white p-2">
-                    <h3 id="summary-schedule-header" class="text-2xl font-bold text-center text-indigo-700 mb-2">
-                        สรุปชั่วโมงสอนช่วงติว O-NET ปีการศึกษา 2569 (02/12/2569 - 29/01/2570)
-                    </h3>
-                    <p class="text-center text-sm text-slate-500 mb-4">
-                        คำนวณจากตารางติว O-NET ทั้งหมด 34 วันทำการ (ป.6 ติว 34 วัน / ม.3 ติว 32 วัน ไม่รวมวันสอบกลางภาคและวันหยุด)
+                    <p id="student-detail-schedule-nodata" class="text-center text-slate-500 text-base py-8">
+                        กรุณาเลือกชั้นเรียนเพื่อดูตารางเรียน
                     </p>
-                    <div id="summary-schedule-details" class="overflow-x-auto"></div>
-                    <p id="summary-schedule-nodata" class="text-center text-slate-500 text-lg font-medium py-8 hidden"></p>
                 </div>
 
-                <div id="onet-overview-content" class="tab-content space-y-4 bg-white p-2">
-                    <h3 id="onet-overview-header" class="text-2xl font-bold text-center text-indigo-700 mb-2">
-                        ภาพรวมตารางติว O-NET ชั้น ป.6 และ ม.3 ปีการศึกษา 2569
+                <!-- 7. ภาพรวมตารางติว O-NET ปีการศึกษา 2569 -->
+                <div id="onet-overview-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-2">
+                        ภาพรวมตารางติว O-NET ป.6 และ ม.3 ปีการศึกษา 2569
                     </h3>
-                    <p class="text-center text-sm text-slate-500 mb-4">
-                        โรงเรียนบ้านโคกเมือง (02/12/2569 - 29/01/2570) • คลิกที่แถววันติวเพื่อจัดตารางสอนแทนของวันนั้นทันที
+                    <p class="text-center text-sm text-slate-500 mb-5">
+                        โรงเรียนบ้านโคกเมือง (02/12/2569 – 29/01/2570) • คลิกที่วันติวเพื่อจัดตารางสอนแทนวันนั้นทันที
                     </p>
                     <div id="onet-overview-details" class="overflow-x-auto"></div>
-                    <p id="onet-overview-nodata" class="text-center text-slate-500 text-lg font-medium py-8 hidden"></p>
                 </div>
+
+                <!-- 8. สรุปชั่วโมงสอนตลอดช่วงติว O-NET -->
+                <div id="onet-summary-content" class="tab-content bg-white p-3 sm:p-5 rounded-xl">
+                    <h3 id="onet-summary-header" class="text-xl sm:text-2xl font-bold text-center text-indigo-700 mb-2">
+                        สรุปชั่วโมงสอนช่วงติว O-NET (02/12/2569 – 29/01/2570)
+                    </h3>
+                    <p class="text-center text-sm text-slate-500 mb-5">
+                        คำนวณอัตโนมัติตามตารางติว O-NET (รวมรายการที่ปรับ/สลับคาบติวรายวันไว้แล้ว)
+                    </p>
+                    <div id="onet-summary-details" class="overflow-x-auto"></div>
+                </div>
+
             </div>
         </div>
     </div>
 
+    <!-- Toast Notification -->
     <div id="toast">ข้อความแจ้งเตือน</div>
 
     
